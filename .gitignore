@@ -1,0 +1,9 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# 執行時產生的快取與個人資料
+pe_cache/
+names_cache.json
+watchlist.json

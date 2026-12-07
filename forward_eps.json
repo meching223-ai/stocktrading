@@ -1,0 +1,87 @@
+{
+  "_說明": "法人預估未來 EPS（以 2027 年度為主）。由網路新聞整理，資料日期 2026-12-07。可直接編輯此檔，或在網頁上輸入自訂預估 EPS（存於 manual 欄位）。date 為報導日期，null 代表報導未載明日期。",
+  "target_year": 2027,
+  "stocks": {
+    "2330": {"sources": [
+      {"broker": "摩根士丹利", "eps": 148.64, "date": "2026-11-19", "url": "https://money.udn.com/money/story/5607/9889832"},
+      {"broker": "國內大型法人", "eps": 152.74, "date": null, "url": "https://www.setn.com/news/1945976"},
+      {"broker": "法人機構", "eps": 150.0, "date": "2026-07-21", "url": "https://udn.com/news/story/7251/9642937"},
+      {"broker": "花旗", "eps": 130.72, "date": null, "url": "https://udn.com/news/story/7252/9412563"}
+    ]},
+    "2317": {"sources": [
+      {"broker": "統一投顧", "eps": 24.69, "date": "2026-11-13", "url": "https://wantrich.chinatimes.com/news/20261113900210-420101"},
+      {"broker": "元大投顧", "eps": 22.22, "date": "2026-11-13", "url": "https://wantrich.chinatimes.com/news/20261113900210-420101"},
+      {"broker": "分析師共識平均", "eps": 23.12, "date": "2026-11-03", "url": "https://www.moneyweekly.com.tw/_Article?AID=261784"},
+      {"broker": "高盛", "eps": 22.49, "date": "2026-06-01", "url": "https://udn.com/news/story/7253/9538538"}
+    ]},
+    "2454": {"sources": [
+      {"broker": "花旗", "eps": 133.87, "date": null, "url": "https://udn.com/news/story/7252/9668107"},
+      {"broker": "高盛", "eps": 132.18, "date": null, "url": "https://money.udn.com/money/story/5607/9479348"},
+      {"broker": "法人機構", "eps": 150.3, "date": "2026-09-16", "url": "https://wantrich.chinatimes.com/news/20260916900194-420101"},
+      {"broker": "萬寶週刊", "eps": 137.69, "date": null, "url": "https://money.udn.com/money/story/5607/9874732"}
+    ]},
+    "2308": {"sources": [
+      {"broker": "國內法人", "eps": 73.43, "date": "2026-12-04", "url": "https://wantrich.chinatimes.com/news/20261204900118-420101"},
+      {"broker": "法人機構", "eps": 62.84, "date": "2026-11-25", "url": "https://wantrich.chinatimes.com/news/20261125900146-420101"},
+      {"broker": "摩根士丹利", "eps": 60.77, "date": null, "url": "https://www.stockfeel.com.tw/?p=279228"},
+      {"broker": "本土投顧", "eps": 81.5, "date": null, "url": "https://finance.ettoday.net/news/3198133"}
+    ]},
+    "2382": {"sources": [
+      {"broker": "FactSet 21位分析師平均", "eps": 31.91, "date": "2026-11-18", "url": "https://www.moneyweekly.com.tw/_Article?AID=265164"},
+      {"broker": "凱基投顧", "eps": 31.75, "date": "2026-08-14", "url": "https://wantrich.chinatimes.com/news/20260814900129-420101"},
+      {"broker": "元大投顧", "eps": 30.31, "date": "2026-08-14", "url": "https://wantrich.chinatimes.com/news/20260814900129-420101"},
+      {"broker": "富邦投顧", "eps": 36.27, "date": "2026-08-14", "url": "https://wantrich.chinatimes.com/news/20260814900129-420101"}
+    ]},
+    "3711": {"sources": [
+      {"broker": "群益投顧", "eps": 28.44, "date": "2026-10-30", "url": "https://wantrich.chinatimes.com/news/20261030900228-420101"},
+      {"broker": "玉山投顧", "eps": 35.26, "date": "2026-10-30", "url": "https://wantrich.chinatimes.com/news/20261030900228-420101"},
+      {"broker": "富邦投顧", "eps": 34.63, "date": "2026-10-30", "url": "https://wantrich.chinatimes.com/news/20261030900228-420101"},
+      {"broker": "統一投顧", "eps": 32.02, "date": "2026-10-30", "url": "https://wantrich.chinatimes.com/news/20261030900228-420101"}
+    ]},
+    "2412": {"sources": [
+      {"broker": "法人機構", "eps": 5.59, "date": "2026-11-26", "url": "https://wantrich.chinatimes.com/news/20261126900162-420101"}
+    ]},
+    "2881": {"sources": [
+      {"broker": "本土投顧", "eps": 9.49, "date": "2026-09-27", "url": "https://wantrich.chinatimes.com/news/20260927900004-420101"}
+    ]},
+    "2882": {"sources": [
+      {"broker": "元大投顧", "eps": 8.6, "date": "2026-11-30", "url": "https://wantrich.chinatimes.com/news/20261130900114-420101"},
+      {"broker": "本土投顧", "eps": 8.19, "date": "2026-09-27", "url": "https://wantrich.chinatimes.com/news/20260927900004-420101"}
+    ]},
+    "2891": {"sources": [
+      {"broker": "投顧分析師", "eps": 4.4, "date": null, "url": "https://money.udn.com/money/story/5613/9833216"}
+    ]},
+    "2886": {"sources": [
+      {"broker": "凱基投顧", "eps": 3.04, "date": "2026-11-26", "url": "https://wantrich.chinatimes.com/news/20261126900009-420101"},
+      {"broker": "本土投顧", "eps": 2.83, "date": "2026-08-28", "url": "https://wantrich.chinatimes.com/news/20260828900213-420101"}
+    ]},
+    "2884": {"sources": [
+      {"broker": "重量級法人", "eps": 2.45, "date": "2026-03-04", "url": "https://wantrich.chinatimes.com/news/20260304900336-420101"},
+      {"broker": "大型金控投顧", "eps": 2.19, "date": "2026-03-04", "url": "https://wantrich.chinatimes.com/news/20260304900336-420101"}
+    ]},
+    "2303": {"sources": [
+      {"broker": "官股投顧", "eps": 9.2, "date": "2026-09-18", "url": "https://wantrich.chinatimes.com/news/20260918900445-420101"},
+      {"broker": "國內大型法人", "eps": 7.05, "date": null, "url": "https://www.setn.com/news/1945976"}
+    ]},
+    "2357": {"sources": [
+      {"broker": "法人機構", "eps": 82.62, "date": "2026-10-19", "url": "https://wantrich.chinatimes.com/news/20261019900002-420101"},
+      {"broker": "凱基投顧", "eps": 73.31, "date": "2026-08-12", "url": "https://www.kgi.com.hk/zh-cn/-/media/files/kgishk/research-reports/tw-reports/asustek-computer-2357-tt20260812en.pdf"},
+      {"broker": "龍頭券商投顧", "eps": 81.81, "date": "2026-06-04", "url": "https://wantrich.chinatimes.com/news/20260604900002-420101"}
+    ]},
+    "3231": {"sources": [
+      {"broker": "外資", "eps": 25.0, "date": null, "url": "https://udn.com/news/story/7252/9638646"},
+      {"broker": "分析師共識平均", "eps": 23.95, "date": "2026-11-03", "url": "https://www.moneyweekly.com.tw/_Article?AID=261784"}
+    ]},
+    "6669": {"sources": [
+      {"broker": "歐系外資", "eps": 500.0, "date": null, "url": "https://udn.com/news/story/7252/9640847"},
+      {"broker": "市場預估", "eps": 400.0, "date": "2026-03-02", "url": "https://finance.technews.tw/2026/03/02/2026-2027-wiwynn/"}
+    ]},
+    "2002": {"sources": [
+      {"broker": "FactSet 中位數", "eps": 0.72, "date": null, "url": "https://news.cnyes.com/news/id/6406449"}
+    ]},
+    "1301": {"sources": [
+      {"broker": "龍頭金控投顧", "eps": 3.81, "date": "2026-10-20", "url": "https://wantrich.chinatimes.com/news/20261020900237-420101"}
+    ]}
+  },
+  "manual": {}
+}

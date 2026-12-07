@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台股篩選器</title>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<style>
+  :root{
+    --bg:#0f1419; --panel:#171d24; --panel2:#1e252e; --line:#2a333d; --text:#e6e9ed; --muted:#8b96a3;
+    --up:#ef4444; --down:#22c55e; --accent:#3b82f6; --gold:#f59e0b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;font-size:14px}
+  header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.5px}
+  header .meta{color:var(--muted);font-size:12px;margin-left:auto}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:inherit;width:140px}
+  main{display:grid;grid-template-columns:minmax(560px,46%) 1fr;height:calc(100vh - 53px)}
+  #left{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+  .toolbar{display:flex;gap:8px;padding:12px 16px;align-items:center;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .toolbar .msg{font-size:12px;color:var(--muted)}
+  .tablewrap{overflow:auto;flex:1}
+  table{width:100%;border-collapse:collapse}
+  th{position:sticky;top:0;background:var(--panel);color:var(--muted);font-weight:500;font-size:12px;text-align:right;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th:nth-child(2),td:nth-child(2){text-align:left}
+  td{padding:8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:var(--panel2)}
+  tbody tr.sel{background:#1f2d3f}
+  .rank{color:var(--muted);text-align:center!important;width:36px}
+  .nm b{font-weight:600}.nm span{color:var(--muted);font-size:12px;margin-left:6px}
+  .up{color:var(--up)}.down{color:var(--down)}
+  .grade{display:inline-block;min-width:34px;text-align:center;padding:2px 6px;border-radius:4px;font-weight:700;font-size:12px}
+  .g-Ap{background:#7c2d12;color:#fdba74}.g-A{background:#78350f;color:#fcd34d}.g-Bp{background:#1e3a8a;color:#93c5fd}
+  .g-B{background:#334155;color:#cbd5e1}.g-C{background:#3f3f46;color:#a1a1aa}.g-D{background:#14532d;color:#86efac}
+  .bar{display:inline-block;width:60px;height:6px;background:var(--line);border-radius:3px;vertical-align:middle;margin-right:6px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#3b82f6,#f59e0b)}
+  .zone{font-size:12px}
+  .del{background:none;border:none;color:var(--muted);padding:2px 6px;font-size:16px}
+  .del:hover{color:var(--up)}
+  #right{overflow:auto;padding:16px 20px}
+  .empty{color:var(--muted);text-align:center;margin-top:30vh}
+  .head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+  .head h2{margin:0;font-size:22px}.head .code{color:var(--muted);font-size:14px}
+  .head .px{font-size:28px;font-weight:700}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:14px 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .card .k{color:var(--muted);font-size:12px}.card .v{font-size:16px;font-weight:600;margin-top:2px}
+  .section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+  .section h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .section h3 .sp{margin-left:auto;display:flex;gap:6px}
+  .section h3 button{padding:3px 10px;font-size:12px}
+  .section h3 button.on{background:var(--accent);border-color:var(--accent)}
+  .scorebox{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center}
+  .bigscore{text-align:center}.bigscore .n{font-size:42px;font-weight:800}.bigscore .a{color:var(--gold);font-size:13px}
+  .br{display:grid;grid-template-columns:90px 1fr 60px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+  .br .t{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.br .t i{display:block;height:100%;background:var(--accent)}
+  ul.reasons{margin:10px 0 0;padding-left:18px;color:#c8d0d9;line-height:1.7}
+  .lohas-tbl td,.lohas-tbl th{padding:5px 8px;font-size:13px}
+  .lohas-tbl th{position:static;text-align:left}
+  .chart{width:100%;height:440px}
+  .chart.small{height:400px}
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--muted);border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;vertical-align:middle}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .disclaimer{color:var(--muted);font-size:11px;margin-top:10px;line-height:1.6}
+  .errs{color:var(--gold);font-size:12px;padding:6px 16px}
+  .pe-title{color:#f5a623;font-size:13px;margin:2px 0 8px;line-height:1.6}
+  .pe-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+  @media (max-width:1400px){.pe-grid{grid-template-columns:1fr}}
+  .tbl{width:100%;border-collapse:collapse;font-size:13px}
+  .tbl th{position:static;text-align:left;background:none;padding:5px 6px}
+  .tbl td{padding:5px 6px;text-align:left}
+  .tbl tr.cur td{background:#2a2410}
+  .tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;background:var(--panel2);color:var(--muted)}
+  .tag.warn{background:#3b2a0a;color:#fbbf24}
+  .tag.ok{background:#0f2e1c;color:#4ade80}
+  a.src{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>📈 台股篩選器</h1>
+  <span style="color:var(--muted);font-size:12px">依綜合評分由高至低排序 · 點選個股查看明細</span>
+  <span class="meta" id="updated"></span>
+</header>
+<main>
+  <section id="left">
+    <div class="toolbar">
+      <input id="newcode" placeholder="輸入代號 例 2618" onkeydown="if(event.key==='Enter')addStock()">
+      <button class="primary" onclick="addStock()">＋ 加入觀察</button>
+      <button onclick="loadScreen(true)">⟳ 重新抓取</button>
+      <button onclick="resetList()">還原預設 20 檔</button>
+      <span class="msg" id="msg"></span>
+    </div>
+    <div class="errs" id="errs"></div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th class="rank">#</th><th>股票</th><th>收盤</th><th>漲跌%</th><th>評分</th><th>評級</th><th>五線譜位置</th><th></th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+  <section id="right"><div class="empty">← 點選左側股票，顯示個股明細、K 線圖與樂活五線譜</div></section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const APP_VERSION = '1.3.0';
+// 安全讀取 JSON：伺服器若回傳 HTML（例如舊版程式的 404 頁），給出看得懂的訊息
+async function readJSON(r){
+  const t = await r.text();
+  try{ return JSON.parse(t); }
+  catch(e){
+    return {error: r.status===404
+      ? '伺服器沒有這個功能（HTTP 404）。程式已更新但還在跑舊版，請關閉黑色視窗後重新執行 start.bat。'
+      : `伺服器回應格式錯誤（HTTP ${r.status}），請查看黑色視窗中的錯誤訊息。`};
+  }
+}
+async function checkVersion(){
+  let v = null;
+  try{ const r = await fetch('/api/version',{cache:'no-store'}); if(r.ok) v = (await readJSON(r)).version; }catch(e){}
+  if(v !== APP_VERSION){
+    const b = document.createElement('div');
+    b.style.cssText = 'background:#7c2d12;color:#fed7aa;padding:10px 20px;font-size:14px';
+    b.innerHTML = `⚠ 程式檔案已更新，但目前執行的是舊版伺服器（${v||'舊版'}，網頁為 ${APP_VERSION}）。請<b>關閉黑色視窗，重新執行 start.bat</b>，再重新整理此頁。`;
+    document.body.prepend(b);
+  }
+}
+let rows = [], selected = null, detail = null, kRange = 120, lohasYears = 3.5, reqId = 0;
+
+const fmt = (v, d=2) => v==null ? '—' : Number(v).toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct = (v, d=1) => v==null ? '—' : (v*100).toFixed(d)+'%';
+const cls = v => v>0?'up':(v<0?'down':'');
+const gcls = g => 'g-'+g.replace('+','p');
+function bigNum(v){ if(v==null) return '—'; if(v>=1e12) return (v/1e12).toFixed(2)+' 兆'; if(v>=1e8) return (v/1e8).toFixed(0)+' 億'; return fmt(v,0); }
+function zoneColor(z){ if(z==null) return 'var(--muted)'; if(z>=2) return '#ef4444'; if(z>=1) return '#f97316'; if(z>=0) return '#eab308'; if(z>=-1) return '#a3e635'; if(z>=-2) return '#22c55e'; return '#10b981'; }
+
+async function loadScreen(refresh=false){
+  $('#msg').innerHTML = '<span class="spinner"></span> 正在從 API 取得資料並評分…（首次約需 20–60 秒）';
+  try{
+    const r = await fetch('/api/screen'+(refresh?'?refresh=1':''), {cache:'no-store'});
+    const d = await readJSON(r);
+    if(!r.ok) throw d.error;
+    rows = d.results;
+    $('#updated').textContent = '更新時間 ' + d.updated;
+    $('#errs').textContent = d.errors.length ? '⚠ 無法取得：' + d.errors.map(e=>e.code+' '+e.name).join('、') : '';
+    $('#msg').textContent = `共 ${rows.length} 檔`;
+    renderTable();
+    if(selected) { if(rows.find(x=>x.code===selected)) loadDetail(selected); }
+    else if(rows.length) loadDetail(rows[0].code);
+  }catch(e){ $('#msg').textContent = '資料取得失敗：'+e; }
+}
+
+function renderTable(){
+  $('#tbody').innerHTML = rows.map(r=>`
+    <tr data-code="${r.code}" class="${r.code===selected?'sel':''}" onclick="loadDetail('${r.code}')">
+      <td class="rank">${r.rank}</td>
+      <td class="nm"><b>${r.name}</b><span>${r.code}</span></td>
+      <td>${fmt(r.price)}</td>
+      <td class="${cls(r.change_pct)}">${r.change_pct>0?'+':''}${pct(r.change_pct,2)}</td>
+      <td><span class="bar"><i style="width:${r.score}%"></i></span>${r.score.toFixed(1)}</td>
+      <td><span class="grade ${gcls(r.grade)}">${r.grade}</span></td>
+      <td class="zone" style="color:${zoneColor(r.lohas_z)}">${r.lohas_zone||'—'}</td>
+      <td><button class="del" title="從觀察清單移除" onclick="event.stopPropagation();delStock('${r.code}','${r.name}')">×</button></td>
+    </tr>`).join('');
+}
+
+async function addStock(){
+  const code = $('#newcode').value.trim().toUpperCase().replace(/\.TWO?$/,''); if(!code) return;
+  // 已在清單中 → 直接切換到該股票並重新取得最新報價
+  if(rows.find(x=>x.code===code)){ $('#newcode').value=''; $('#msg').textContent=`${code} 已在清單中，已切換顯示`; loadDetail(code); return; }
+  $('#msg').innerHTML = `<span class="spinner"></span> 查詢 ${code}…`;
+  const r = await fetch('/api/watchlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+  const d = await readJSON(r);
+  if(!r.ok){ $('#msg').textContent = d.error; return; }
+  $('#newcode').value=''; selected = d.code;
+  if(d.exists){ loadDetail(d.code); return; }
+  loadScreen();
+}
+async function delStock(code,name){
+  if(!confirm(`確定將 ${code} ${name} 從觀察清單移除？`)) return;
+  await fetch('/api/watchlist/'+code,{method:'DELETE'});
+  if(selected===code){ selected=null; $('#right').innerHTML='<div class="empty">已移除</div>'; }
+  rows = rows.filter(r=>r.code!==code); rows.forEach((r,i)=>r.rank=i+1); renderTable();
+}
+async function resetList(){
+  if(!confirm('還原為預設的 20 檔熱門股？自行加入的股票會被移除。')) return;
+  await fetch('/api/watchlist/reset',{method:'POST'}); selected=null; loadScreen();
+}
+
+async function loadDetail(code){
+  selected = code;
+  const my = ++reqId;   // 只採用最後一次點選的回應，避免舊請求覆蓋新畫面
+  document.querySelectorAll('#tbody tr').forEach(tr=>{
+    const on = tr.dataset.code===code; tr.classList.toggle('sel', on);
+    if(on) tr.scrollIntoView({block:'nearest'});
+  });
+  detail = null;
+  $('#right').innerHTML = '<div class="empty"><span class="spinner"></span> 載入 '+code+' 明細…</div>';
+  try{
+    const r = await fetch(`/api/stock/${encodeURIComponent(code)}?lohas=${lohasYears}&t=${Date.now()}`, {cache:'no-store'});
+    const d = await readJSON(r);
+    if(my!==reqId) return;
+    if(!r.ok){ $('#right').innerHTML = '<div class="empty">'+d.error+'</div>'; return; }
+    if(d.summary.code!==code){ $('#right').innerHTML = '<div class="empty">資料代號不符（要求 '+code+'，收到 '+d.summary.code+'），請按「重新抓取」</div>'; return; }
+    detail = d; renderDetail();
+    // 同步更新左側清單這一列的價格
+    const row = rows.find(x=>x.code===code);
+    if(row){ Object.assign(row, {price:d.summary.price, change:d.summary.change, change_pct:d.summary.change_pct}); renderTable(); }
+  }catch(e){ if(my===reqId) $('#right').innerHTML = '<div class="empty">載入失敗：'+e+'</div>'; }
+}
+
+function renderDetail(){
+  const s = detail.summary, t = s.tech, p = detail.profile, L = detail.lohas;
+  const cards = [
+    ['本益比 PE', fmt(s.pe,1)], ['股價淨值比 PB', fmt(s.pb,2)], ['近12月殖利率', pct(t.div_yield,2)],
+    ['近12月股利', fmt(t.div_12m,2)], ['EPS (近四季)', fmt(p.eps,2)], ['ROE', pct(s.roe)],
+    ['營收年增率', pct(s.revenue_growth)], ['毛利率', pct(p.gross_margin)], ['淨利率', pct(s.profit_margin)],
+    ['市值', bigNum(p.market_cap)], ['Beta', fmt(p.beta,2)], ['RSI(14)', fmt(t.rsi14,1)],
+    ['MA20', fmt(t.ma20)], ['MA60 季線', fmt(t.ma60)], ['MA240 年線', fmt(t.ma240)],
+    ['52 週高', fmt(t.high_52w)], ['52 週低', fmt(t.low_52w)], ['近 1 年報酬', pct(t.ret_1y)],
+  ];
+  const lc = L ? L.current : null;
+  const lohasRows = lc ? [
+    ['極樂觀線 TL+2SD', lc.up2, '#ef4444'], ['樂觀線 TL+1SD', lc.up1, '#f97316'], ['趨勢線 TL', lc.tl, '#eab308'],
+    ['悲觀線 TL−1SD', lc.dn1, '#84cc16'], ['極悲觀線 TL−2SD', lc.dn2, '#22c55e']
+  ] : [];
+  $('#right').innerHTML = `
+    <div class="head">
+      <div><h2>${s.name} <span class="code">${s.code}.${s.market} ${p.industry?'· '+p.industry:''}</span></h2>
+      <div style="color:var(--muted);font-size:12px">報價：${s.price_source}${s.quote_time?' · '+s.quote_time:' · '+s.date}　<a href="#" style="color:var(--accent)" onclick="event.preventDefault();loadDetail('${s.code}')">⟳ 更新報價</a></div></div>
+      <div class="px ${cls(s.change)}">${fmt(s.price)}</div>
+      <div class="${cls(s.change)}" style="font-size:16px;padding-bottom:4px">${s.change>0?'▲':s.change<0?'▼':''} ${fmt(Math.abs(s.change))} (${pct(s.change_pct,2)})</div>
+    </div>
+
+    <div class="section" style="margin-top:14px">
+      <h3>綜合評級 <span style="color:var(--muted);font-weight:400;font-size:12px">（排名第 ${s.rank ?? (rows.find(x=>x.code===s.code)||{}).rank ?? '—'} / ${rows.length}）</span></h3>
+      <div class="scorebox">
+        <div class="bigscore"><div class="n">${s.score.toFixed(1)}</div><span class="grade ${gcls(s.grade)}" style="font-size:16px">${s.grade}</span><div class="a" style="margin-top:6px">${s.advice}</div></div>
+        <div>${s.breakdown.map(b=>`<div class="br"><span>${b.name}</span><span class="t"><i style="width:${b.score/b.max*100}%"></i></span><span style="text-align:right">${b.score} / ${b.max}</span></div>`).join('')}</div>
+      </div>
+      ${s.reasons.length?`<ul class="reasons">${s.reasons.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+    </div>
+
+    <div class="section">
+      <h3>K 線圖 <span class="sp">${[[60,'3月'],[120,'6月'],[250,'1年'],[500,'2年'],[1250,'5年']].map(([n,l])=>`<button class="${kRange===n?'on':''}" onclick="setK(${n})">${l}</button>`).join('')}</span></h3>
+      <div id="kchart" class="chart"></div>
+    </div>
+
+    <div class="section">
+      <h3>樂活五線譜 <span style="color:var(--muted);font-weight:400;font-size:12px">回看 ${lohasYears} 年</span>
+        <span class="sp">${LOHAS_PRESETS.map(([n,l])=>`<button class="${lohasYears===n?'on':''}" onclick="setLohas(${n})">${l}</button>`).join('')}
+          <input id="lohasCustom" type="number" min="0.5" max="10" step="0.5" placeholder="自訂年" value="${LOHAS_PRESETS.some(p=>p[0]===lohasYears)?'':lohasYears}"
+            style="width:72px;padding:3px 6px;font-size:12px" onkeydown="if(event.key==='Enter')setLohasCustom()">
+          <button onclick="setLohasCustom()">套用</button></span></h3>
+      ${L?`<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+        <table class="lohas-tbl" style="width:auto">
+          ${lohasRows.map(([n,v,c])=>`<tr><th style="color:${c}">${n}</th><td>${fmt(v)}</td><td style="color:var(--muted)">${pct(v/lc.price-1)}</td></tr>`).join('')}
+        </table>
+        <div style="line-height:1.9">
+          目前股價 <b>${fmt(lc.price)}</b><br>
+          位置：<b style="color:${zoneColor(L.z)}">${L.zone}</b>（偏離趨勢線 ${L.z>=0?'+':''}${L.z.toFixed(2)} 個 SD）<br>
+          標準差 SD：${fmt(L.sd)}　趨勢線年化：${pct(L.trend_growth)}
+        </div></div>
+      <div id="lchart" class="chart small"></div>`:'<div class="empty" style="margin:20px">歷史資料不足</div>'}
+    </div>
+
+    <div class="section" id="peSection">
+      <h3>本益比位階圖（標準差法） <span class="sp">${[[3,'3 年'],[5,'5 年'],[10,'10 年']].map(([n,l])=>`<button class="${peYears===n?'on':''}" onclick="setPeYears(${n})">${l}</button>`).join('')}
+        <label style="font-size:12px;font-weight:400;color:var(--muted);display:flex;align-items:center;gap:4px"><input type="checkbox" style="width:auto" ${peOutliers?'checked':''} onchange="peOutliers=this.checked;loadPE()">排除極端值</label></span></h3>
+      <div id="peBody"><div class="empty" style="margin:30px"><span class="spinner"></span> 載入歷史本益比…</div></div>
+    </div>
+
+    <div class="disclaimer">評分以樂活五線譜位置 25%、趨勢技術面 30%、評價面 25%、獲利品質 20% 綜合計算，僅供研究參考，不構成投資建議。資料來源：Yahoo Finance、台灣證券交易所 / 櫃買中心 OpenAPI；可能有延遲。</div>
+  `;
+  drawK(); if(L) drawLohas();
+  loadPE();
+}
+
+function setK(n){ kRange=n; renderDetail(); }
+
+// ---------------- 本益比位階圖 ----------------
+let peYears = 10, peOutliers = true, peData = null;
+function setPeYears(n){ peYears=n; document.querySelectorAll('#peSection h3 .sp button').forEach(b=>b.classList.toggle('on', b.textContent===n+' 年')); loadPE(); }
+async function loadPE(){
+  const code = selected, my = reqId;
+  const body = document.getElementById('peBody'); if(!body) return;
+  body.innerHTML = '<div class="empty" style="margin:30px"><span class="spinner"></span> 載入歷史本益比…</div>';
+  try{
+    const r = await fetch(`/api/pe/${code}?years=${peYears}&outliers=${peOutliers?1:0}&t=${Date.now()}`, {cache:'no-store'});
+    const d = await readJSON(r);
+    if(my!==reqId || code!==selected) return;
+    if(!r.ok){ body.innerHTML = '<div class="empty" style="margin:20px">'+(d.error||'載入失敗')+'</div>'; return; }
+    peData = d; renderPE();
+  }catch(e){ body.innerHTML = '<div class="empty" style="margin:20px">本益比資料載入失敗：'+e+'</div>'; }
+}
+function renderPE(){
+  const d = peData, f = d.forward || {}, body = document.getElementById('peBody');
+  const srcRows = (f.sources||[]).map(s=>`<tr><td>${s.broker}</td><td>${fmt(s.eps,2)}</td>
+      <td>${s.date||'<span class="tag">未載明</span>'} ${s.stale?'<span class="tag warn">超過半年</span>':''}</td>
+      <td>${s.url?`<a class="src" href="${s.url}" target="_blank" rel="noopener">報導</a>`:''}</td></tr>`).join('');
+  const epsBlock = `
+    <div><b>預估 EPS（${f.year||''}）：</b><span style="font-size:18px;color:var(--gold)">${fmt(f.eps,2)}</span>
+      <span class="tag">${f.method||'無資料'}</span></div>
+    ${srcRows?`<table class="tbl" style="margin-top:6px"><tr><th>機構</th><th>${f.year}E EPS</th><th>報導日期</th><th></th></tr>${srcRows}</table>`:''}
+    <div style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <input id="manualEps" type="number" step="0.01" placeholder="自訂預估 EPS" value="${f.manual?f.manual.eps:''}" style="width:130px">
+      <button onclick="saveManualEps()">套用</button>
+      ${f.manual?'<button onclick="clearManualEps()">清除自訂</button>':''}
+      <span style="color:var(--muted);font-size:12px">可輸入您參考的法人預估值（例如摩根士丹利最新報告）</span>
+    </div>`;
+  if(d.error){ body.innerHTML = `<div style="color:var(--muted);margin-bottom:10px">${d.error}</div>${epsBlock}`; return; }
+  const L = d.lines;
+  const zColor = d.z==null?'var(--muted)':(d.z>=1?'#ef4444':d.z>0.5?'#f97316':d.z>=-0.5?'#eab308':d.z>-1?'#84cc16':'#22c55e');
+  const bandRows = d.bands.map(b=>{
+    const cur = d.forward_pe!=null && ((b.key==='平均' && Math.abs(d.z)<0.25) || false);
+    return `<tr><td>${b.key}</td><td>${b.label}</td><td>${fmt(b.pe,2)} 倍</td><td><b>${b.price?fmt(b.price,1):'—'}</b></td>
+      <td class="${b.diff>0?'up':'down'}">${b.diff!=null?(b.diff>0?'+':'')+pct(b.diff):'—'}</td></tr>`;}).join('');
+  body.innerHTML = `
+    <div class="pe-title">平均 = ${fmt(d.mean)}；標準差 2 倍 = ${fmt(L['+2SD'])}，1 倍 = ${fmt(L['+1SD'])}，-1 倍 = ${fmt(L['-1SD'])}，-2 倍 = ${fmt(L['-2SD'])}（倍）</div>
+    <div id="pechart" class="chart small"></div>
+    <div style="color:var(--muted);font-size:12px">歷史本益比來源：${d.source}；每週取樣 ${d.n} 筆${d.removed?`，已排除 ${d.removed} 筆極端值`:''}。標準差以 Excel STDEV（樣本標準差）計算。</div>
+    <div class="pe-grid">
+      <div>
+        <div style="line-height:1.9">
+          目前股價 <b>${fmt(d.price)}</b>　近四季本益比 <b>${fmt(d.trailing_pe,1)}</b> 倍<br>
+          預估本益比（股價 ÷ 預估 EPS）<b style="font-size:18px;color:${zColor}">${d.forward_pe!=null?fmt(d.forward_pe,1)+' 倍':'—'}</b><br>
+          位階：<b style="color:${zColor}">${d.zone||'—'}</b>${d.z!=null?`（${d.z>=0?'+':''}${d.z.toFixed(2)} SD）`:''}
+          ${d.in_buy_zone?'<span class="tag ok">落在 −1SD～+0.5SD 參考買進區</span>':''}
+        </div>
+        <table class="tbl" style="margin-top:6px"><tr><th>位階</th><th></th><th>本益比</th><th>對應股價</th><th>與現價差</th></tr>${bandRows}</table>
+        <div style="color:var(--muted);font-size:11px;margin-top:4px">對應股價 = 位階本益比 × 預估 EPS</div>
+      </div>
+      <div>${epsBlock}</div>
+    </div>`;
+  drawPE();
+}
+function drawPE(){
+  const d = peData, L = d.lines, x = d.dates, x0 = x[0], x1 = x[x.length-1];
+  const hl = (y,name,color,dash) => ({type:'scatter',mode:'lines',x:[x0,x1],y:[y,y],name,line:{color,width:1.6,dash},hoverinfo:'skip'});
+  const traces = [
+    hl(L['+2SD'],'+2SD','#ec4899','solid'), hl(L['+1SD'],'+1SD','#ec4899','dash'),
+    hl(d.mean,'平均','#f472b6','solid'), hl(L['-1SD'],'-1SD','#ec4899','dash'), hl(L['-2SD'],'-2SD','#ec4899','solid'),
+    {type:'scatter',mode:'lines',x,y:d.pe,name:'本益比（近四季）',line:{color:'#f5a623',width:2}},
+  ];
+  if(d.forward_pe!=null) traces.push({type:'scatter',mode:'markers+text',x:[x1],y:[d.forward_pe],name:'預估本益比',
+     marker:{symbol:'star',size:16,color:'#38bdf8',line:{color:'#fff',width:1}},
+     text:[`預估 ${d.forward_pe.toFixed(1)}`],textposition:'middle left',textfont:{color:'#38bdf8'}});
+  const ann = [['+2SD','本益比(+2標準差)'],['+1SD','本益比(+1標準差)'],['平均',`本益比-${d.years}年平均`],['-1SD','本益比(-1標準差)'],['-2SD','本益比(-2標準差)']]
+    .map(([k,t])=>({x:x0,y:k==='平均'?d.mean:L[k],text:t,xanchor:'left',yanchor:'bottom',showarrow:false,font:{size:11,color:'#e6e9ed'}}));
+  const ys = d.pe.concat([L['+2SD'],L['-2SD'], d.forward_pe||d.mean]);
+  Plotly.newPlot('pechart', traces, {...darkLayout, showlegend:false, annotations:ann,
+    xaxis:{type:'date',gridcolor:'#222b35'},
+    yaxis:{gridcolor:'#222b35',side:'right',range:[Math.max(0,Math.min(...ys)*0.85), Math.max(...ys)*1.1]}},
+    {responsive:true,displaylogo:false});
+}
+async function saveManualEps(){
+  const v = document.getElementById('manualEps').value;
+  const r = await fetch('/api/forward_eps/'+selected,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({eps:v})});
+  const d = await readJSON(r); if(!r.ok){ alert(d.error); return; } loadPE();
+}
+async function clearManualEps(){
+  await fetch('/api/forward_eps/'+selected,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({eps:null})}); loadPE();
+}
+const LOHAS_PRESETS = [[0.5,'半年'],[1,'1 年'],[1.5,'1.5 年'],[2,'2 年'],[3,'3 年'],[3.5,'3.5 年'],[5,'5 年'],[10,'10 年']];
+try{ const v=parseFloat(localStorage.getItem('lohasYears')); if(v>=0.5&&v<=10) lohasYears=v; }catch(e){}
+async function setLohas(y){
+  lohasYears=y; try{ localStorage.setItem('lohasYears', y); }catch(e){}
+  await loadDetail(selected);
+}
+function setLohasCustom(){
+  const v = parseFloat($('#lohasCustom').value);
+  if(!(v>=0.5 && v<=10)){ alert('請輸入 0.5 到 10 之間的年數（Yahoo 最多提供 10 年歷史資料）'); return; }
+  setLohas(Math.round(v*10)/10);
+}
+
+const darkLayout = {
+  paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#c8d0d9',size:11},
+  margin:{l:50,r:20,t:10,b:30}, showlegend:true, legend:{orientation:'h',y:1.08,x:0},
+  hovermode:'x unified'
+};
+function ma(arr,n){ return arr.map((_,i)=> i<n-1?null: arr.slice(i-n+1,i+1).reduce((a,b)=>a+b,0)/n); }
+
+function drawK(){
+  const o = detail.ohlc, N = o.dates.length;
+  // 先用全部資料算均線，再裁切顯示範圍
+  const m5=ma(o.close,5), m20=ma(o.close,20), m60=ma(o.close,60);
+  const st = Math.max(0, N-kRange), sl = a => a.slice(st);
+  const x = sl(o.dates);
+  const volColor = x.map((_,i)=>{ const j=i+st; return o.close[j]>=o.open[j] ? '#ef4444':'#22c55e'; });
+  const traces = [
+    {type:'candlestick', x, open:sl(o.open), high:sl(o.high), low:sl(o.low), close:sl(o.close), name:'K線',
+     increasing:{line:{color:'#ef4444'},fillcolor:'#ef4444'}, decreasing:{line:{color:'#22c55e'},fillcolor:'#22c55e'}, yaxis:'y'},
+    {type:'scatter', mode:'lines', x, y:sl(m5), name:'MA5', line:{color:'#f8fafc',width:1}},
+    {type:'scatter', mode:'lines', x, y:sl(m20), name:'MA20', line:{color:'#f59e0b',width:1.2}},
+    {type:'scatter', mode:'lines', x, y:sl(m60), name:'MA60', line:{color:'#a855f7',width:1.2}},
+    {type:'bar', x, y:sl(o.volume).map(v=>v/1000), name:'成交量(張)', marker:{color:volColor}, yaxis:'y2', showlegend:false},
+  ];
+  Plotly.newPlot('kchart', traces, {...darkLayout,
+    xaxis:{type:'category', rangeslider:{visible:false}, nticks:8, gridcolor:'#222b35', showspikes:true},
+    yaxis:{domain:[0.28,1], gridcolor:'#222b35', side:'right'},
+    yaxis2:{domain:[0,0.22], gridcolor:'#222b35', side:'right'},
+  }, {responsive:true, displaylogo:false});
+}
+
+function drawLohas(){
+  const L = detail.lohas, x = L.dates;
+  const line = (y,name,color,dash='solid',w=1.4) => ({type:'scatter',mode:'lines',x,y,name,line:{color,width:w,dash}});
+  Plotly.newPlot('lchart', [
+    line(L.up2,'極樂觀 +2SD','#ef4444'), line(L.up1,'樂觀 +1SD','#f97316','dash'),
+    line(L.tl,'趨勢線 TL','#eab308','solid',1.8),
+    line(L.dn1,'悲觀 −1SD','#84cc16','dash'), line(L.dn2,'極悲觀 −2SD','#22c55e'),
+    line(L.close,'收盤價','#60a5fa','solid',1.6),
+  ], {...darkLayout, xaxis:{type:'date', gridcolor:'#222b35'}, yaxis:{gridcolor:'#222b35', side:'right'}},
+  {responsive:true, displaylogo:false});
+}
+
+checkVersion();
+loadScreen();
+</script>
+</body>
+</html>
