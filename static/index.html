@@ -218,12 +218,15 @@ async function loadDetail(code){
 
 function renderDetail(){
   const s = detail.summary, t = s.tech, p = detail.profile, L = detail.lohas;
+  const _bb = bollinger(detail.ohlc.close,20,2), _n = _bb.up.length-1, _c = detail.ohlc.close[_n];
+  const bbNow = {up:_bb.up[_n], dn:_bb.dn[_n], pb: (_bb.up[_n]!=null && _bb.up[_n]>_bb.dn[_n]) ? (_c-_bb.dn[_n])/(_bb.up[_n]-_bb.dn[_n]) : null};
   const cards = [
     ['本益比 PE', fmt(s.pe,1)], ['股價淨值比 PB', fmt(s.pb,2)], ['近12月殖利率', pct(t.div_yield,2)],
     ['近12月股利', fmt(t.div_12m,2)], ['EPS (近四季)', fmt(p.eps,2)], ['ROE', pct(s.roe)],
     ['營收年增率', pct(s.revenue_growth)], ['毛利率', pct(p.gross_margin)], ['淨利率', pct(s.profit_margin)],
     ['市值', bigNum(p.market_cap)], ['Beta', fmt(p.beta,2)], ['RSI(14)', fmt(t.rsi14,1)],
-    ['MA20', fmt(t.ma20)], ['MA60 季線', fmt(t.ma60)], ['MA240 年線', fmt(t.ma240)],
+    ['MA20 月線', fmt(t.ma20)], ['MA60 季線', fmt(t.ma60)], ['MA120 半年線', fmt(t.ma120)], ['MA240 年線', fmt(t.ma240)],
+    ['布林上軌', fmt(bbNow.up)], ['布林下軌', fmt(bbNow.dn)], ['布林 %B', bbNow.pb==null?'—':(bbNow.pb*100).toFixed(0)+'%'],
     ['52 週高', fmt(t.high_52w)], ['52 週低', fmt(t.low_52w)], ['近 1 年報酬', pct(t.ret_1y)],
   ];
   const lc = L ? L.current : null;
@@ -382,24 +385,42 @@ function setLohasCustom(){
 
 const darkLayout = {
   paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#c8d0d9',size:11},
-  margin:{l:50,r:20,t:10,b:30}, showlegend:true, legend:{orientation:'h',y:1.08,x:0},
+  margin:{l:50,r:20,t:30,b:30}, showlegend:true, legend:{orientation:'h',y:1.12,x:0,font:{size:11}},
   hovermode:'x unified'
 };
 function ma(arr,n){ return arr.map((_,i)=> i<n-1?null: arr.slice(i-n+1,i+1).reduce((a,b)=>a+b,0)/n); }
+// 布林通道：中軌 = n 日均線，上／下軌 = 中軌 ± k 倍標準差（母體標準差，同一般看盤軟體）
+function bollinger(arr,n=20,k=2){
+  const mid = ma(arr,n), up = [], dn = [];
+  arr.forEach((_,i)=>{
+    if(mid[i]==null){ up.push(null); dn.push(null); return; }
+    const w = arr.slice(i-n+1,i+1), m = mid[i];
+    const sd = Math.sqrt(w.reduce((a,v)=>a+(v-m)**2,0)/n);
+    up.push(m+k*sd); dn.push(m-k*sd);
+  });
+  return {mid, up, dn};
+}
 
 function drawK(){
   const o = detail.ohlc, N = o.dates.length;
   // 先用全部資料算均線，再裁切顯示範圍
-  const m5=ma(o.close,5), m20=ma(o.close,20), m60=ma(o.close,60);
+  const m5=ma(o.close,5), m20=ma(o.close,20), m60=ma(o.close,60), m120=ma(o.close,120), m240=ma(o.close,240);
+  const bb = bollinger(o.close,20,2);
   const st = Math.max(0, N-kRange), sl = a => a.slice(st);
   const x = sl(o.dates);
   const volColor = x.map((_,i)=>{ const j=i+st; return o.close[j]>=o.open[j] ? '#ef4444':'#22c55e'; });
   const traces = [
+    // 布林通道放最底層，上下軌之間淡色填滿
+    {type:'scatter', mode:'lines', x, y:sl(bb.up), name:'布林上軌', legendgroup:'bb', line:{color:'#94a3b8',width:1,dash:'dot'}},
+    {type:'scatter', mode:'lines', x, y:sl(bb.dn), name:'布林下軌', legendgroup:'bb', line:{color:'#94a3b8',width:1,dash:'dot'},
+     fill:'tonexty', fillcolor:'rgba(148,163,184,0.08)'},
     {type:'candlestick', x, open:sl(o.open), high:sl(o.high), low:sl(o.low), close:sl(o.close), name:'K線',
      increasing:{line:{color:'#ef4444'},fillcolor:'#ef4444'}, decreasing:{line:{color:'#22c55e'},fillcolor:'#22c55e'}, yaxis:'y'},
     {type:'scatter', mode:'lines', x, y:sl(m5), name:'MA5', line:{color:'#f8fafc',width:1}},
     {type:'scatter', mode:'lines', x, y:sl(m20), name:'MA20', line:{color:'#f59e0b',width:1.2}},
     {type:'scatter', mode:'lines', x, y:sl(m60), name:'MA60', line:{color:'#a855f7',width:1.2}},
+    {type:'scatter', mode:'lines', x, y:sl(m120), name:'MA120', line:{color:'#38bdf8',width:1.2}},
+    {type:'scatter', mode:'lines', x, y:sl(m240), name:'MA240', line:{color:'#ec4899',width:1.4}},
     {type:'bar', x, y:sl(o.volume).map(v=>v/1000), name:'成交量(張)', marker:{color:volColor}, yaxis:'y2', showlegend:false},
   ];
   Plotly.newPlot('kchart', traces, {...darkLayout,
